@@ -10,7 +10,6 @@ public class MainMenuManager : MonoBehaviour
     public TMP_Dropdown GraphicDropdown;
     public Slider MusicValueSlider;
     public Slider SoundEffectValueSlider;
-    public Animator animator;
     public AudioMixer audioMixer;
 
 
@@ -31,7 +30,7 @@ public class MainMenuManager : MonoBehaviour
     void Start()
     {
         Cursor.lockState = CursorLockMode.None;
-        animator.Play("BlackBoardFadeOut");
+        SceneManager.Instance.PlayTransitionAnimation(false);
 
         resolutions = Screen.resolutions;
         ResolutionDropdown.ClearOptions();
@@ -69,7 +68,7 @@ public class MainMenuManager : MonoBehaviour
 
     public void PlayButton()
     {
-        animator.Play("BlackBoardFadeIn");
+        SceneManager.Instance.PlayTransitionAnimation(true);
         SceneManager.Instance.LoadToScene("GameScene");
     }
 

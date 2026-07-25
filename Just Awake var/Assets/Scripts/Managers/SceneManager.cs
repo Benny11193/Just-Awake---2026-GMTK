@@ -1,9 +1,11 @@
 using System.Collections;
 using UnityEngine;
 
+[RequireComponent(typeof(Animator))]
 public class SceneManager : MonoBehaviour
 {
     public static SceneManager Instance { get; private set; }
+    private Animator animator;
 
     void Awake()
     {
@@ -15,6 +17,20 @@ public class SceneManager : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+
+        animator = GetComponent<Animator>();
+    }
+
+    public void PlayTransitionAnimation(bool isFadeIn)
+    {
+        if (isFadeIn)
+        {
+            animator.Play("BlackBoardFadeIn");
+        }
+        else
+        {
+            animator.Play("BlackBoardFadeOut");
+        }
     }
 
     public void LoadToScene(string nextSceneName)

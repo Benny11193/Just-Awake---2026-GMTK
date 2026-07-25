@@ -1,4 +1,4 @@
-using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
@@ -10,14 +10,15 @@ public class GameManager : MonoBehaviour
     public GameObject player;
     public Vector3 startPoint;
     public GameObject[] Islands;
-    public GameObject[] IslandSet;
+
+    [Header("UI")]
+    [SerializeField] GameUIController gameUIController;
 
     bool generating;
     int minHeightYouAchieved;
+    int theHeight; // the height we generated the islands last time
 
-    //the heitht we generated the islands last time
-    int theHeight;
-
+    private List<GameObject> islandBag = new List<GameObject>();
     private InputManager playerInput;
     private PlayerController playerController;
 
@@ -36,19 +37,21 @@ public class GameManager : MonoBehaviour
     {
         playerInput = InputManager.Instance;
         playerController = PlayerController.Instance;
-        playerInput.escape += OnEscape;
 
         Paused = false;
         Cursor.lockState = CursorLockMode.Locked;
         Time.timeScale = 1f;
+        SceneManager.Instance.PlayTransitionAnimation(false);
 
-        GenerateIsland(startPoint);
+        ResetIslandBag();
+
         for (int i = 1; i <= 4; i++)
         {
-            Vector3 RandomXZ = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f));
-            RandomXZ.Normalize();
-            GenerateIsland(startPoint + new Vector3(RandomXZ.x, -i, RandomXZ.z)*35f);
+            Vector3 RandomXZ = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
+            Vector3 spawnPos = startPoint + new Vector3(RandomXZ.x, -i, RandomXZ.z) * 35f;
+            GenerateIslandAt(spawnPos);
         }
+
         player.transform.position = startPoint;
         minHeightYouAchieved = (int)player.transform.position.y;
         theHeight = (int)player.transform.position.y;
@@ -61,82 +64,95 @@ public class GameManager : MonoBehaviour
             Paused = false;
             playerInput.cursorLocked = false;
             LockInput();
-            playerInput.escape -= OnEscape;
         }
 
         PauseGame();
 
-        if(minHeightYouAchieved > (int)player.transform.position.y)
+        if (playerController.Dead) return;
+
+        if (minHeightYouAchieved > (int)player.transform.position.y)
         {
             minHeightYouAchieved = (int)player.transform.position.y;
 
-            if(Mathf.Abs(minHeightYouAchieved - theHeight)>70)
+            int heightDiff = Mathf.Abs(minHeightYouAchieved - theHeight);
+
+            if (heightDiff > 70)
             {
                 generating = true;
             }
-            else if(Mathf.Abs(minHeightYouAchieved - theHeight)>14)
+            else if (heightDiff > 14)
             {
-                float theProbability = 1f - Mathf.Pow(Mathf.Abs((float)minHeightYouAchieved - (float)theHeight), -1f/35f);
-                generating = (Random.Range(0f, 1f) < theProbability) ? true : false;
+                float theProbability = 1f - Mathf.Pow((float)heightDiff, -1f / 35f);
+                generating = (Random.Range(0f, 1f) < theProbability);
             }
             else
             {
                 generating = false;
             }
 
-            if(generating)
+            if (generating)
             {
-                int islandCount;
-                float f = -1f*Mathf.Log(Random.Range(0f, 1f));
-                if(f >= 3f)
-                {
-                    islandCount = 3;
-                }
-                else if(f >= 1f)
-                {
-                    islandCount = (int)f;
-                }
-                else
-                {
-                    islandCount = 1;
-                }
+                int islandCount = 1;
+                float f = -1f * Mathf.Log(Random.Range(0f, 1f));
+                if (f >= 3f) islandCount = 3;
+                else if (f >= 1f) islandCount = (int)f;
 
                 Vector3 playerPosition = player.transform.position;
+
                 for (int i = 1; i <= islandCount; i++)
                 {
-                    int islandIndex = Random.Range(0, IslandSet.Length);
-                    GameObject island = Instantiate(IslandSet[islandIndex], transform);
+                    Vector3 RandomXZ = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized;
+                    Vector3 islandPositionXZ = Random.Range((i - 1) * 35f, i * 35f) * RandomXZ;
 
-                    // Set the position of the island
-                    Vector3 RandomXZ = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f));
-                    RandomXZ.Normalize();
-                    Vector3 islandPositionXZ = Random.Range(0f+(i-1)*35f, 35f+(i-1)*35f)*RandomXZ;
                     float islandPositionX = playerPosition.x + islandPositionXZ.x;
-                    float islandPositionY = playerPosition.y - (i-1)*(14f/islandCount) - Random.Range(0f, 14f/islandCount) - 140f;
+                    float islandPositionY = playerPosition.y - (i - 1) * (14f / islandCount) - Random.Range(0f, 14f / islandCount) - 140f;
                     float islandPositionZ = playerPosition.z + islandPositionXZ.z;
-                    island.transform.position = new Vector3(islandPositionX, islandPositionY, islandPositionZ);
 
-                    GameObject obj = IslandSet[islandIndex];
-                    IslandSet = IslandSet.Where(item => item != obj).ToArray();
-                    if(IslandSet.Length == 0)
-                    {
-                        IslandSet = Islands;
-                        IslandSet = IslandSet.Where(item => item != obj).ToArray();
-                    }
-                    
+                    Vector3 spawnPos = new Vector3(islandPositionX, islandPositionY, islandPositionZ);
+
+                    // 生成島嶼
+                    GenerateIslandAt(spawnPos);
+
                     theHeight = (int)islandPositionY + 140;
                 }
+
                 generating = false;
             }
         }
     }
 
-    private void GenerateIsland(Vector3 islandPosition)
+    private GameObject GenerateIslandAt(Vector3 spawnPosition)
     {
-        int islandIndex = Random.Range(0, IslandSet.Length);
-        GameObject island = Instantiate(IslandSet[islandIndex], transform);
-        island.transform.position = islandPosition;
-        IslandSet = IslandSet.Where(item => item != IslandSet[islandIndex]).ToArray();
+        GameObject prefabToSpawn = DrawIslandFromBag();
+        if (prefabToSpawn == null) return null;
+
+        GameObject island = Instantiate(prefabToSpawn, spawnPosition, Quaternion.identity, transform);
+        return island;
+    }
+
+    private GameObject DrawIslandFromBag()
+    {
+        if (Islands == null || Islands.Length == 0) return null;
+
+        if (islandBag.Count == 0)
+        {
+            ResetIslandBag();
+        }
+
+        int randomIndex = Random.Range(0, islandBag.Count);
+        GameObject selectedPrefab = islandBag[randomIndex];
+        islandBag.RemoveAt(randomIndex);
+
+        return selectedPrefab;
+    }
+
+    private void ResetIslandBag()
+    {
+        islandBag.Clear();
+        if (Islands != null && Islands.Length > 0)
+        {
+            islandBag.AddRange(Islands);
+        }
     }
 
     private void PauseGame()
@@ -165,10 +181,37 @@ public class GameManager : MonoBehaviour
         playerInput.deploy = false;
     }
 
-    private void OnEscape()
+    public void TogglePause()
     {
+        // Toggle the pause state
         Paused = Paused ? false : true;
         Cursor.lockState = Paused ? CursorLockMode.None : CursorLockMode.Locked;
         Time.timeScale = Paused ? 0f : 1f;
+
+        // Update the UI based on the pause state
+        gameUIController.PausePanelActive(Paused);
+        gameUIController.ResetHintPanelTransform();
+        if (!Paused) gameUIController.HintPanelActive(Paused);
+    }
+
+    public void ResumeButton()
+    {
+        Paused = false;
+        Cursor.lockState = CursorLockMode.Locked;
+        Time.timeScale = 1f;
+        gameUIController.PausePanelActive(Paused);
+    }
+
+    public void RestartButton()
+    {
+        UnityEngine.SceneManagement.SceneManager.LoadScene("GameScene");
+    }
+
+    public void ExitButton()
+    {
+        Paused = false;
+        Time.timeScale = 1f;
+        SceneManager.Instance.PlayTransitionAnimation(true);
+        SceneManager.Instance.LoadToScene("MainMenu");
     }
 }

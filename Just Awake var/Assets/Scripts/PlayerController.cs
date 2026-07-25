@@ -69,6 +69,12 @@ public class PlayerController : MonoBehaviour
     [Header("Animation")]
     [SerializeField] private Animator animator;
 
+    [Header("UI")]
+    [SerializeField] private GameUIController gameuiController;
+
+    [Header("Sound Effects")]
+    [SerializeField] private SoundEffectController soundEffectController;
+
     // public
     public bool IsInPoseCooldown => _poseCooldownDelta > 0f;
 
@@ -105,6 +111,9 @@ public class PlayerController : MonoBehaviour
     private int _animIDDead;
     private int _animIDPoseID;
 
+    // Sound effect parameters
+	private bool _jumpSoundEffect;
+
     private InputManager _input;
     private CharacterController _controller;
     private const float _threshold = 0.01f;
@@ -132,6 +141,7 @@ public class PlayerController : MonoBehaviour
         Score = 0;
         DeployChance = true;
         Dead = false;
+        _input.escape += OnEscape;
 
         // reset cinemachineTarget parameters
         _cinemachineTargetSelfMove = false;
@@ -145,6 +155,14 @@ public class PlayerController : MonoBehaviour
         _baseGravity = Gravity;
     }
 
+    void OnDestroy()
+    {
+        if (_input != null)
+        {
+            _input.escape -= OnEscape;
+        }
+    }
+
     private void Update()
     {
         UpdatePoseTimer();
@@ -155,6 +173,8 @@ public class PlayerController : MonoBehaviour
         HealthMethod();
         ScoreMethod();
         UpdateAnimation();
+        gameuiController.UpdateHeightText((int)transform.position.y);
+        gameuiController.UpdateScoreText((int)Score);
     }
 
     private void LateUpdate()
@@ -218,6 +238,8 @@ public class PlayerController : MonoBehaviour
     {
         if (Grounded)
         {
+            if(!_input.jump) _jumpSoundEffect = true;
+
             Gravity = _baseGravity;
             CurrentPoseID = 0;
             CurrentPoseData = null;
@@ -234,6 +256,12 @@ public class PlayerController : MonoBehaviour
                 _verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
                 _input.jump = false;
                 animator.SetTrigger(_animIDJump);
+
+                if (_jumpSoundEffect) 
+                {
+                    soundEffectController.PlayOneShotJumpSoundEffect();
+                    _jumpSoundEffect = false;
+                }
             }
 
             if (_jumpTimeoutDelta >= 0.0f)
@@ -324,21 +352,29 @@ public class PlayerController : MonoBehaviour
                 if(!DeployChance)
                 {
                     _cinemachineTargetSelfMove = true;
-                    _cinemachineTargetSelfMoveTargetPosition = new Vector3(0f, CinemachineCameraTarget.transform.localPosition.y - 0.5f, -0.5f);
+                    _cinemachineTargetSelfMoveTargetPosition = new Vector3(0f, CinemachineCameraTarget.transform.localPosition.y - 0.5f, +0.5f);
                     _cinemachineTargetSelfMoveSpeed = 10f;
                     _cinemachineTargetSelfMoveTimeoutDelta = 0.8f;
                     _cinemachineTargetSelfRotate = true;
                     _cinemachineTargetSelfRotateAngle = 20f;
                     _cinemachineTargetSelfRotateSpeed = 2f;
                     _cinemachineTargetSelfRotateTimeoutDelta = 0.8f;
+
+                    // 給予玩家額外分數獎勵
+                    Score += 30000;
+                    soundEffectController.PlayOneShotLargeScorePlusSoundEffect();
+                    gameuiController.PlayScoreChangeAnimation();
+                    gameuiController.UpdateScorePlusText(30000);
+                    gameuiController.PlayScorePlusAnimation();
                 }
             }
 
             DeployChance = true;
+            gameuiController.ResetDeployRemindAnimation();
         }
         else
         {
-            bool isPureFreeFall = !Grounded && Gravity != 0f && CurrentPoseData == null && CurrentPoseID == 0;
+            bool isPureFreeFall = !Grounded && CurrentPoseData == null && CurrentPoseID == 0;
 
             if(_input.deploy)
             {
@@ -362,10 +398,14 @@ public class PlayerController : MonoBehaviour
                         _cinemachineTargetSelfRotateAngle = 60f;
                         _cinemachineTargetSelfRotateSpeed = 1f;
                         _cinemachineTargetSelfRotateTimeoutDelta = 0.8f;
+
+                        soundEffectController.PlayOneShotDeploySoundEffect();
+						gameuiController.PlayCloseRemindFadeOut();                    
                     }
                     else
                     {
                         Gravity = _baseGravity;
+                        gameuiController.ResetDeployRemindAnimation();
                     }
                 }
 
@@ -375,6 +415,10 @@ public class PlayerController : MonoBehaviour
             if (_deployTimeoutDelta >= 0.0f)
             {
                 _deployTimeoutDelta -= Time.deltaTime;
+            }
+            else if (DeployChance && isPureFreeFall)
+            {
+                gameuiController.PlayDeployRemindFadeOut();
             }
         }
     }
@@ -397,18 +441,24 @@ public class PlayerController : MonoBehaviour
         {
             Health -= Damage;
             Damage = 0;
+            soundEffectController.PlayOneShotHurtSoundEffect();
+			gameuiController.PlayBloodyPanelFadeOut();
         }
 
-        if(Health < 0)
+        if(Health < 0 && !Dead)
         {
             Health = 0;
             Dead = true;
             Cursor.lockState = CursorLockMode.None;
+            _input.escape -= OnEscape;
+            gameuiController.PlayBloodyPanelFadeIn();
         }
     }
 
     private void ScoreMethod()
     {
+        float nowScore = Score;
+
         if(!Grounded)
         {
             if(_verticalVelocity < -56f)
@@ -435,6 +485,19 @@ public class PlayerController : MonoBehaviour
             {
                 Score += _verticalVelocity*-0.6f;
             }
+        }
+
+        if(nowScore != Score)
+        {
+            soundEffectController.PlayScorePlusSoundEffect();
+            soundEffectController.TrimmingScorePlusSoundEffect();
+            gameuiController.PlayScoreChangeAnimation();
+            gameuiController.UpdateScorePlusText((int)(Score - nowScore));
+            gameuiController.PlayScorePlusAnimation();
+        }
+        else
+        {
+            gameuiController.ResetScoreAnimation();
         }
     }
 
@@ -484,7 +547,14 @@ public class PlayerController : MonoBehaviour
             CurrentPoseID = 0;
             CurrentPoseData = null;
             _poseCooldownDelta = 0f;
+            _deployTimeoutDelta = 0f;
             Gravity = _baseGravity;
+
+            if (animator != null)
+            {
+                animator.SetFloat(_animIDPoseID, 0f);
+            }
+
             return true;
         }
 
@@ -527,5 +597,11 @@ public class PlayerController : MonoBehaviour
                 }
             }
         }
+    }
+
+    private void OnEscape()
+    {
+        if (Dead) return;
+        GameManager.Instance.TogglePause();
     }
 }
