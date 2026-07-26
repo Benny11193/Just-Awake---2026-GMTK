@@ -165,6 +165,7 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (Time.timeScale == 0f || Dead) return;
         UpdatePoseTimer();
         JumpAndGravity();
         GroundedCheck();
@@ -238,6 +239,14 @@ public class PlayerController : MonoBehaviour
     {
         if (Grounded)
         {
+            if (CurrentPoseData != null || CurrentPoseID != 0 || Gravity == 0f)
+            {
+                if (cameraAnimHolder != null)
+                {
+                    cameraAnimHolder.SetTrigger("Grounded");
+                }
+            }
+
             if(!_input.jump) _jumpSoundEffect = true;
 
             Gravity = _baseGravity;
@@ -328,7 +337,22 @@ public class PlayerController : MonoBehaviour
             inputDirection = transform.right * _input.move.x + transform.forward * _input.move.y;
         }
 
-        if (!Grounded && Gravity != 0f) inputDirection = new Vector3(_controller.velocity.x, 0.0f, _controller.velocity.z);
+        if (!Grounded && Gravity != 0f) 
+        {
+            // 取得離地/當前的慣性方向
+            Vector3 inertiaDirection = new Vector3(_controller.velocity.x, 0.0f, _controller.velocity.z).normalized;
+
+            // 如果玩家沒有輸入 WASD，就保持原本的慣性方向
+            if (_input.move == Vector2.zero)
+            {
+                inputDirection = inertiaDirection;
+            }
+            else
+            {
+                // 使用 Vector3.Lerp 混合「原本慣性」與「玩家 WASD 輸入的方向」
+                inputDirection = Vector3.Lerp(inertiaDirection, inputDirection.normalized, 0.001f);
+            }
+        }
 
         _controller.Move(inputDirection.normalized * (_speed * Time.deltaTime) + new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime);
     }
@@ -452,13 +476,24 @@ public class PlayerController : MonoBehaviour
             Cursor.lockState = CursorLockMode.None;
             _input.escape -= OnEscape;
             gameuiController.PlayBloodyPanelFadeIn();
+
+            if (cameraAnimHolder != null)
+            {
+                cameraAnimHolder.SetTrigger("Grounded"); 
+            }
+
+            CurrentPoseID = 0;
+            CurrentPoseData = null;
+            _cinemachineTargetSelfRotate = false;
+            _cinemachineTargetSelfMove = false;
         }
     }
 
     private void ScoreMethod()
     {
-        float nowScore = Score;
+        if (Dead) return;
 
+        float nowScore = Score;
         if(!Grounded)
         {
             if(_verticalVelocity < -56f)
@@ -541,24 +576,7 @@ public class PlayerController : MonoBehaviour
         _cinemachineTargetSelfRotate = false;
         _cinemachineTargetSelfMove = false;
 
-        // 如果選中的是 FreeFall (animatorPoseValue == 0)，強制把 CurrentPoseData 清為 null
-        if (newPose.animatorPoseValue == 0f)
-        {
-            CurrentPoseID = 0;
-            CurrentPoseData = null;
-            _poseCooldownDelta = 0f;
-            _deployTimeoutDelta = 0f;
-            Gravity = _baseGravity;
-
-            if (animator != null)
-            {
-                animator.SetFloat(_animIDPoseID, 0f);
-            }
-
-            return true;
-        }
-
-        // === 切換至特殊姿勢 (PoseID != 0) ===
+        // === 切換至特殊姿勢 ===
         CurrentPoseData = newPose;
         CurrentPoseID = (int)newPose.animatorPoseValue;
         _poseCooldownDelta = newPose.poseDuration;
@@ -570,6 +588,18 @@ public class PlayerController : MonoBehaviour
             if (cameraAnimHolder != null)
             {
                 cameraAnimHolder.SetTrigger(newPose.cameraAnimTrigger);
+            }
+        }
+
+        // 如果選中的是 FreeFall (animatorPoseValue == 0)，強制把 CurrentPoseData 清為 null
+        if (newPose.animatorPoseValue == 0f)
+        {
+            CurrentPoseData = null;
+            _deployTimeoutDelta = 0f;
+
+            if (animator != null)
+            {
+                animator.SetFloat(_animIDPoseID, 0f);
             }
         }
 
@@ -588,12 +618,23 @@ public class PlayerController : MonoBehaviour
                 _poseCooldownDelta = 0f;
 
                 // 如果當前的 Pose 是「一次性動作 (isContinuous == false)」，且玩家還在空中自由落體
-                if (CurrentPoseData != null && !CurrentPoseData.isContinuous && !Grounded && Gravity != 0f)
+                if (CurrentPoseData != null && !Grounded && Gravity != 0f)
                 {
-                    // 自動還原為預設 FreeFall 狀態
-                    CurrentPoseID = 0;
-                    CurrentPoseData = null;
-                    Gravity = _baseGravity;
+                    if (!CurrentPoseData.isContinuous)
+                    {
+                        // 自動還原為預設 FreeFall 狀態
+                        CurrentPoseID = 0;
+                        CurrentPoseData = null;
+                        Gravity = _baseGravity;
+                    }
+                    
+                    // 給予玩家額外分數獎勵
+                    Score += 30000;
+                    soundEffectController.PlayOneShotLargeScorePlusSoundEffect();
+                    gameuiController.PlayScoreChangeAnimation();
+                    gameuiController.UpdateScorePlusText(30000);
+                    gameuiController.PlayScorePlusAnimation();
+                    
                 }
             }
         }

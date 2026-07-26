@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PoseDataSO
   poseID: Laying
   poseName: Laying
-  menuIcon: {fileID: 0}
+  menuIcon: {fileID: 21300000, guid: fb126b6f3e10d7c4a8ca4bbab297e21b, type: 3}
   animatorPoseValue: 4
   isContinuous: 0
   poseDuration: 4

@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3120960804385942102}
   - component: {fileID: 912847646325448348}
   - component: {fileID: 3787059407622779920}
+  - component: {fileID: 7161066181100233062}
   m_Layer: 0
   m_Name: Base
   m_TagString: Untagged
@@ -113,3 +114,16 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 3237046608918968389, guid: 2ec59b3e94cb0419e97fa99fc55cfebd, type: 3}
+--- !u!114 &7161066181100233062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1705714621587406665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2267304575b8e004e9f4219949cbbe31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IslandAutoDestroy
+  destroyHeightOffset: 150

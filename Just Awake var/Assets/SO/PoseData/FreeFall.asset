@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PoseDataSO
   poseID: FreeFall
   poseName: FreeFall
-  menuIcon: {fileID: 0}
+  menuIcon: {fileID: 21300000, guid: 0fd7264e6cadf9f478f3e135e0c2831d, type: 3}
   animatorPoseValue: 0
   isContinuous: 0
   poseDuration: 0
   gravityScale: 1
-  cameraAnimTrigger: 
+  cameraAnimTrigger: FreeFall

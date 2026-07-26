@@ -3766,18 +3766,42 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Here is some info about this game.\n\nAlmost every art asset are not created
-    by me\nI have used...\n\"Terrain Sample Asset Pack\" released by Unity Technologies\n\"Skybox
-    Series Free\" released by Avionx\n\"Outdoor Ground Textures\" released by Adog's
-    life software\n\"Grass Flowers Pack Free\" released by ALP\n\"Coconut Palm Tree
-    Pack\" released by Baldinoboy\n\"Conifers [BOTD]\" released by forst\n\"Floating
-    Island\" released by Reens Studios\n\"FREE Casual Game SFX Pack\" released by
-    Dustyroom\nBackgroundMusic - \"Diver\" made by Kyatto\nBackgroundMusic - \"Shooting-Star\"
-    made by Kyatto\nMost of them are awesome and free download.\nYou can find Kyatto's
-    music on Youtube and other game asset on Unity Asset Store.\n\nFinally, I'm a
-    beginner of Unity and game maker, so you might can find some mistakes in this
-    game.\nPlease leave a comment on Steam to let me know where I can do better for
-    this game.\n\nHope you enjoy this little game.\n "
+  m_text: 'Here is some info about this game.
+
+
+    Almost every art asset are not
+    created by me
+
+    I have used...
+
+    "Skybox Series Free" released by Avionx
+
+    "Low
+    Poly Floating Islands" released by StreakByte
+
+    "FREE Casual Game SFX Pack"
+    released by Dustyroom
+
+    BackgroundMusic - "Diver" made by Kyatto
+
+    BackgroundMusic
+    - "Shooting-Star" made by Kyatto
+
+    Most of them are awesome and free download.
+
+    You
+    can find Kyatto''s music on Youtube and other game asset on Unity Asset Store.
+
+
+    Finally,
+    I''m a beginner of Unity and game maker, so you might can find some mistakes
+    in this game.
+
+    Please leave a comment on Steam to let me know where I can
+    do better for this game.
+
+
+    Hope you enjoy this little game.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -5292,7 +5316,6 @@ MonoBehaviour:
   GraphicDropdown: {fileID: 536187882}
   MusicValueSlider: {fileID: 1261320448}
   SoundEffectValueSlider: {fileID: 1582102503}
-  animator: {fileID: 2009465558}
   audioMixer: {fileID: 24100000, guid: 3b4bdb1baf2a2e043a59e8d9cd0c6347, type: 2}
 --- !u!4 &1261432215
 Transform:

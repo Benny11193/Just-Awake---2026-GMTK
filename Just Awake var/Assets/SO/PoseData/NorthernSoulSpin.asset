@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PoseDataSO
   poseID: NorthernSoulSpin
   poseName: NorthernSoulSpin
-  menuIcon: {fileID: 0}
+  menuIcon: {fileID: 21300000, guid: 4ce28dc74cd8a6743bbf327e982c403e, type: 3}
   animatorPoseValue: 3
   isContinuous: 0
   poseDuration: 3

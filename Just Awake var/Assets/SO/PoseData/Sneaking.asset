@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PoseDataSO
   poseID: Sneaking
   poseName: Sneaking
-  menuIcon: {fileID: 0}
+  menuIcon: {fileID: 21300000, guid: 1542a54cca640754f87412a31880d677, type: 3}
   animatorPoseValue: 2
   isContinuous: 1
-  poseDuration: 0
+  poseDuration: 2
   gravityScale: 0.8
-  cameraAnimTrigger: 
+  cameraAnimTrigger: FreeFall
