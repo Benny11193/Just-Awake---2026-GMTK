@@ -98,12 +98,12 @@
                 },
                 {
                     "name": "Pose",
-                    "type": "Value",
+                    "type": "PassThrough",
                     "id": "1d24efa3-a4a4-43b1-b545-4e4d5e988ff9",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
-                    "initialStateCheck": true
+                    "initialStateCheck": false
                 },
                 {
                     "name": "Escape",

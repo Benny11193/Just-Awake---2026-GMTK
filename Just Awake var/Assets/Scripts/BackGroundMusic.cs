@@ -1,11 +1,11 @@
 using UnityEngine;
 
-public class BackGroundMusic : MonoBehaviour
+public class BackgroundMusic : MonoBehaviour
 {
-    public AudioSource BackgroundMusic;
+    public AudioSource backgroundMusic;
 
     void Update()
     {
-        if(BackgroundMusic.time >= 168f) BackgroundMusic.time = 0f;
+        if(backgroundMusic.time >= 168f) backgroundMusic.time = 0f;
     }
 }

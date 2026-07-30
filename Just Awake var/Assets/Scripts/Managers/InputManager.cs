@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,17 +11,14 @@ public class InputManager : MonoBehaviour
     public bool jump;
     public bool sprint;
     public bool deploy;
+    public bool pose;
+    public bool escape;
 
     [Header("Movement Settings")]
     public bool analogMovement;
 
     [Header("Mouse Cursor Settings")]
-    public bool cursorLocked = true;
     public bool cursorInputForLook = true;
-
-    // Event
-    public event Action<bool> pose;
-    public event Action escape;
 
     private void Awake()
     {
@@ -65,18 +61,18 @@ public class InputManager : MonoBehaviour
 
     public void OnPose(InputValue value)
     {
-        pose?.Invoke(value.isPressed);
+        PoseInput(value.isPressed);
     }
     
     public void OnEscape(InputValue value)
     {
-        escape?.Invoke();
+        EscapeInput(value.isPressed);
     }
 
     public void MoveInput(Vector2 newMoveDirection)
     {
         move = newMoveDirection;
-    } 
+    }
 
     public void LookInput(Vector2 newLookDirection)
     {
@@ -97,14 +93,13 @@ public class InputManager : MonoBehaviour
     {
         deploy = newDeployState;
     }
-
-    private void OnApplicationFocus(bool hasFocus)
+    public void PoseInput(bool newPoseState)
     {
-        SetCursorState(cursorLocked);
+        pose = newPoseState;
     }
 
-    private void SetCursorState(bool newState)
+    public void EscapeInput(bool newEscapeState)
     {
-        Cursor.lockState = newState ? CursorLockMode.Locked : CursorLockMode.None;
+        escape = newEscapeState;
     }
 }

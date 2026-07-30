@@ -1,11 +1,12 @@
 using System.Collections;
 using UnityEngine;
-
 [RequireComponent(typeof(Animator))]
+[RequireComponent(typeof(CanvasGroup))]
 public class SceneManager : MonoBehaviour
 {
     public static SceneManager Instance { get; private set; }
     private Animator animator;
+    private CanvasGroup canvasGroup;
 
     void Awake()
     {
@@ -19,6 +20,7 @@ public class SceneManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
 
         animator = GetComponent<Animator>();
+        canvasGroup = GetComponent<CanvasGroup>();
     }
 
     public void PlayTransitionAnimation(bool isFadeIn)
@@ -40,7 +42,9 @@ public class SceneManager : MonoBehaviour
 
     IEnumerator LoadSceneRoutine(string nextSceneName)
     {
+        canvasGroup.blocksRaycasts = true;
         yield return new WaitForSeconds(1.0f);
         UnityEngine.SceneManagement.SceneManager.LoadScene(nextSceneName);
+        canvasGroup.blocksRaycasts = false;
     }
 }

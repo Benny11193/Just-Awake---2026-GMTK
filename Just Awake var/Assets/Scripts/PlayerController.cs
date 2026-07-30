@@ -11,6 +11,8 @@ public class PlayerController : MonoBehaviour
     public float TopClamp = 90.0f;
     [Tooltip("How far in degrees can you move the camera down")]
     public float BottomClamp = -90.0f;
+    [Tooltip("The PlayerVcamController component")]
+    public PlayerVcamController playerVcamController;
     [Tooltip("Animator component for the camera")]
     public Animator cameraAnimHolder;
 
@@ -141,7 +143,6 @@ public class PlayerController : MonoBehaviour
         Score = 0;
         DeployChance = true;
         Dead = false;
-        _input.escape += OnEscape;
 
         // reset cinemachineTarget parameters
         _cinemachineTargetSelfMove = false;
@@ -153,14 +154,6 @@ public class PlayerController : MonoBehaviour
         _deployTimeoutDelta = DeployTimeout;
 
         _baseGravity = Gravity;
-    }
-
-    void OnDestroy()
-    {
-        if (_input != null)
-        {
-            _input.escape -= OnEscape;
-        }
     }
 
     private void Update()
@@ -198,8 +191,8 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            float _cinemachineTargetSelfBackSpeed = Vector3.Distance(CinemachineTargetLocalPosition, new Vector3(0f, 2f, 0f))*10f;
-            Vector3 cinemachineTargetLocalPosition = Vector3.Lerp(CinemachineTargetLocalPosition, new Vector3(0f, 2f, 0f), Time.deltaTime*_cinemachineTargetSelfBackSpeed);
+            float _cinemachineTargetSelfBackSpeed = Vector3.Distance(CinemachineTargetLocalPosition, new Vector3(0f, 0f, 0f))*10f;
+            Vector3 cinemachineTargetLocalPosition = Vector3.Lerp(CinemachineTargetLocalPosition, new Vector3(0f, 0f, 0f), Time.deltaTime*_cinemachineTargetSelfBackSpeed);
             CinemachineCameraTarget.transform.localPosition = cinemachineTargetLocalPosition;
         }
     }
@@ -355,6 +348,9 @@ public class PlayerController : MonoBehaviour
         }
 
         _controller.Move(inputDirection.normalized * (_speed * Time.deltaTime) + new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime);
+
+        float frequencyGain = Mathf.Lerp(0f, 10f, Mathf.Clamp01(Mathf.Abs(_verticalVelocity) / _terminalVelocity));
+        playerVcamController.AdjustNoise(0.5f, frequencyGain);
     }
 
     private void Deploy()
@@ -473,8 +469,6 @@ public class PlayerController : MonoBehaviour
         {
             Health = 0;
             Dead = true;
-            Cursor.lockState = CursorLockMode.None;
-            _input.escape -= OnEscape;
             gameuiController.PlayBloodyPanelFadeIn();
 
             if (cameraAnimHolder != null)
@@ -486,6 +480,8 @@ public class PlayerController : MonoBehaviour
             CurrentPoseData = null;
             _cinemachineTargetSelfRotate = false;
             _cinemachineTargetSelfMove = false;
+
+            playerVcamController.ResetNoise();
         }
     }
 
@@ -583,14 +579,6 @@ public class PlayerController : MonoBehaviour
 
         Gravity = _baseGravity * newPose.gravityScale;
 
-        if (!string.IsNullOrEmpty(newPose.cameraAnimTrigger))
-        {
-            if (cameraAnimHolder != null)
-            {
-                cameraAnimHolder.SetTrigger(newPose.cameraAnimTrigger);
-            }
-        }
-
         // 如果選中的是 FreeFall (animatorPoseValue == 0)，強制把 CurrentPoseData 清為 null
         if (newPose.animatorPoseValue == 0f)
         {
@@ -638,11 +626,5 @@ public class PlayerController : MonoBehaviour
                 }
             }
         }
-    }
-
-    private void OnEscape()
-    {
-        if (Dead) return;
-        GameManager.Instance.TogglePause();
     }
 }

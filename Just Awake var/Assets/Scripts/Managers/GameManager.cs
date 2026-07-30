@@ -33,14 +33,14 @@ public class GameManager : MonoBehaviour
         Instance = this;
     }
 
-    void Start()
+    private void Start()
     {
         playerInput = InputManager.Instance;
         playerController = PlayerController.Instance;
 
         Paused = false;
-        Cursor.lockState = CursorLockMode.Locked;
         Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.Locked;
         SceneManager.Instance.PlayTransitionAnimation(false);
 
         ResetIslandBag();
@@ -62,13 +62,43 @@ public class GameManager : MonoBehaviour
         if(playerController.Dead)
         {
             Paused = false;
-            playerInput.cursorLocked = false;
+            Cursor.lockState = CursorLockMode.None;
+            playerInput.cursorInputForLook = false;
             LockInput();
+            return;
         }
 
-        PauseGame();
+        if(playerInput.escape)
+        {
+            Paused = !Paused;
+            Time.timeScale = Paused ? 0f : 1f;
 
-        if (playerController.Dead) return;
+            gameUIController.PausePanelActive(Paused);
+            gameUIController.ResetHintPanelTransform();
+            if(!Paused) gameUIController.HintPanelActive(Paused);
+
+            playerInput.escape = false;
+        }
+
+        if(Paused)
+        {
+            LockInput();
+            Cursor.lockState = CursorLockMode.None;
+            playerInput.cursorInputForLook = false;
+        }
+        else
+        {
+            if(playerInput.pose)
+            {
+                Cursor.lockState = CursorLockMode.None;
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+            }
+
+            playerInput.cursorInputForLook = true;
+        }
 
         if (minHeightYouAchieved > (int)player.transform.position.y)
         {
@@ -82,8 +112,8 @@ public class GameManager : MonoBehaviour
             }
             else if (heightDiff > 14)
             {
-                float theProbability = 1f - Mathf.Pow((float)heightDiff, -1f / 35f);
-                generating = (Random.Range(0f, 1f) < theProbability);
+                float theProbability = 1f - Mathf.Pow(heightDiff, -1f / 35f);
+                generating = Random.Range(0f, 1f) < theProbability;
             }
             else
             {
@@ -121,13 +151,12 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    private GameObject GenerateIslandAt(Vector3 spawnPosition)
+    private void GenerateIslandAt(Vector3 spawnPosition)
     {
         GameObject prefabToSpawn = DrawIslandFromBag();
-        if (prefabToSpawn == null) return null;
+        if (prefabToSpawn == null) return;
 
-        GameObject island = Instantiate(prefabToSpawn, spawnPosition, Quaternion.identity, transform);
-        return island;
+        Instantiate(prefabToSpawn, spawnPosition, Quaternion.identity, transform);
     }
 
     private GameObject DrawIslandFromBag()
@@ -155,50 +184,21 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    private void PauseGame()
-    {
-        if (Paused)
-        {
-            playerInput.cursorLocked = false;
-            playerInput.cursorInputForLook = false;
-            playerInput.look = Vector2.zero;
-            playerInput.jump = false;
-            playerInput.deploy = false;
-        }
-        else
-        {
-            playerInput.cursorInputForLook = true;
-        }
-    }
-
     private void LockInput()
     {
-        playerInput.cursorInputForLook = false;
         playerInput.move = Vector2.zero;
         playerInput.look = Vector2.zero;
         playerInput.sprint = false;
         playerInput.jump = false;
         playerInput.deploy = false;
-    }
-
-    public void TogglePause()
-    {
-        // Toggle the pause state
-        Paused = Paused ? false : true;
-        Cursor.lockState = Paused ? CursorLockMode.None : CursorLockMode.Locked;
-        Time.timeScale = Paused ? 0f : 1f;
-
-        // Update the UI based on the pause state
-        gameUIController.PausePanelActive(Paused);
-        gameUIController.ResetHintPanelTransform();
-        if (!Paused) gameUIController.HintPanelActive(Paused);
+        playerInput.pose = false;
     }
 
     public void ResumeButton()
     {
         Paused = false;
-        Cursor.lockState = CursorLockMode.Locked;
         Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.Locked;
         gameUIController.PausePanelActive(Paused);
     }
 
@@ -213,5 +213,13 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 1f;
         SceneManager.Instance.PlayTransitionAnimation(true);
         SceneManager.Instance.LoadToScene("MainMenu");
+    }
+
+    /// <summary>
+    /// This method is called when the application gains or loses focus. It locks or unlocks the cursor based on the focus state.
+    /// </summary>
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        Cursor.lockState = hasFocus ? CursorLockMode.Locked : CursorLockMode.None;
     }
 }

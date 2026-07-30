@@ -12,6 +12,7 @@ public class PoseManager : MonoBehaviour
     [Header("UI Controller")]
     [SerializeField] private PoseSelectionUIController uiController;
 
+    private InputManager _input;
     private bool _isMenuOpen = false;
 
     public PoseDataSO CurrentEquippedPose
@@ -38,6 +39,8 @@ public class PoseManager : MonoBehaviour
 
     private void Start()
     {
+        _input = InputManager.Instance;
+
         if (defaultPose == null && allPoses != null && allPoses.Count > 0)
         {
             defaultPose = allPoses[0];
@@ -48,10 +51,19 @@ public class PoseManager : MonoBehaviour
             uiController.BuildMenu(allPoses);
             uiController.onPoseSelected += OnPoseSelectedFromUI;
         }
+    }
 
-        if (InputManager.Instance != null)
+    void Update()
+    {
+        if (_input.pose)
         {
-            InputManager.Instance.pose += OnPoseInput;
+            if (_isMenuOpen) return;
+            OpenPoseMenu();
+        }
+        else
+        {
+            if (!_isMenuOpen) return;
+            ClosePoseMenu();
         }
     }
 
@@ -60,47 +72,6 @@ public class PoseManager : MonoBehaviour
         if (uiController != null)
         {
             uiController.onPoseSelected -= OnPoseSelectedFromUI;
-        }
-
-        if (InputManager.Instance != null)
-        {
-            InputManager.Instance.pose -= OnPoseInput;
-        }
-    }
-
-    private void OnPoseInput(bool isPressed)
-    {
-        if (isPressed)
-        {
-            OpenPoseMenu();
-        }
-        else
-        {
-            ClosePoseMenu();
-        }
-    }
-
-    public void OpenPoseMenu()
-    {
-        if (_isMenuOpen) return;
-        _isMenuOpen = true;
-
-        if (uiController != null)
-        {
-            uiController.OpenMenu(CurrentEquippedPose);
-            Cursor.lockState = CursorLockMode.None;
-        }
-    }
-
-    public void ClosePoseMenu()
-    {
-        if (!_isMenuOpen) return;
-        _isMenuOpen = false;
-
-        if (uiController != null)
-        {
-            uiController.CloseMenu();
-            Cursor.lockState = CursorLockMode.Locked;
         }
     }
 
@@ -116,6 +87,28 @@ public class PoseManager : MonoBehaviour
         if (PlayerController.Instance != null)
         {
             PlayerController.Instance.TryApplyPose(newPose);
+        }
+    }
+
+    public void OpenPoseMenu()
+    {
+        if (_isMenuOpen) return;
+        _isMenuOpen = true;
+
+        if (uiController != null)
+        {
+            uiController.OpenMenu(CurrentEquippedPose);
+        }
+    }
+
+    public void ClosePoseMenu()
+    {
+        if (!_isMenuOpen) return;
+        _isMenuOpen = false;
+
+        if (uiController != null)
+        {
+            uiController.CloseMenu();
         }
     }
 }

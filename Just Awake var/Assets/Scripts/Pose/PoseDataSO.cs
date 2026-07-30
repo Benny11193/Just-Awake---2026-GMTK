@@ -25,7 +25,4 @@ public class PoseDataSO : ScriptableObject
     [Header("Physics Modifiers")]
     [Tooltip("重力倍率：以基礎重力 (-15) 為基準。例如 1.5 代表下降更快 (-22.5)")]
     public float gravityScale = 1.0f;
-
-    [Header("Camera Animation")]
-    public string cameraAnimTrigger;
 }
